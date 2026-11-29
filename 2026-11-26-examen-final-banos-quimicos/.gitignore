@@ -8,3 +8,4 @@ build-*/
 *.gcov
 coverage/
 logs/
+runtime/

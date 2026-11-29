@@ -1,6 +1,6 @@
 #include <iostream>
 
-#include "App.hpp"
+#include "adapters/App.hpp"
 
 int main() {
     qbgotec::App app(std::cin, std::cout);
