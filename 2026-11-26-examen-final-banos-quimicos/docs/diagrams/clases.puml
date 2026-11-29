@@ -2,25 +2,20 @@
 skinparam classAttributeIconSize 0
 hide empty members
 
-package "Dominio" {
+package "Dominio (include/domain)" {
   class Client {
     -id : int
     -name : string
     -contact : Contact
     -deleted : bool
-    +Client(id, name, contact)
     +rename(name)
     +changeContact(contact)
     +markDeleted()
-    +isDeleted() : bool
   }
 
   class Contact {
     -channel : Channel
     -address : string
-    +Contact(channel, address)
-    +channel() : Channel
-    +address() : string
   }
 
   enum Channel {
@@ -34,14 +29,9 @@ package "Dominio" {
     -code : string
     -dailyRate : Money
     -state : RestroomState
-    -deleted : bool
-    +PortableRestroom(id, code, dailyRate)
     +reserve()
     +release()
-    +changeCode(code)
-    +changeDailyRate(rate)
     +markDeleted()
-    +isDeleted() : bool
   }
 
   enum RestroomState {
@@ -59,12 +49,9 @@ package "Dominio" {
     -status : RentalStatus
     -sentEvents : set<NotificationEvent>
     -message : Message*
-    +Rental(id, client, restrooms, desde, hasta, address, today, message)
     +tick(today)
     +cancel(today) : bool
     +changeAddress(address)
-    +notify(event, body)
-    +status() : RentalStatus
   }
 
   enum RentalStatus {
@@ -75,15 +62,12 @@ package "Dominio" {
   }
 
   class Invoice {
-    -id : int
     -number : string
     -rentalId : int
     -issuedOn : Date
     -total : Money
     -status : InvoiceStatus
-    +Invoice(id, number, rentalId, issuedOn, total)
     +refund()
-    +status() : InvoiceStatus
   }
 
   enum InvoiceStatus {
@@ -95,20 +79,16 @@ package "Dominio" {
     +parse(text) : Date
     +toString() : string
     +addDays(n) : Date
-    +daysUntil(other) : int
   }
 
   class Money {
     -cents : long long
-    +fromCents(cents) : Money
     +parse(text) : Money
     +toString() : string
-    +operator+(other) : Money
-    +operator*(factor) : Money
   }
 }
 
-package "Puertos" {
+package "Puertos (include/ports)" {
   interface Message {
     +send(notification : Notification)
   }
@@ -117,8 +97,34 @@ package "Puertos" {
     +today() : Date
   }
 
+  interface DateSource {
+    +today() : Date
+  }
+
   interface Logger {
     +log(event : string)
+  }
+
+  interface MessageFactory {
+    +forContact(contact) : Message
+  }
+
+  interface ClientRepository
+  interface RestroomRepository
+  interface RentalRepository
+  interface InvoiceRepository
+
+  class DemoFixture {
+    +clients : vector<ClientSpec>
+    +restrooms : vector<RestroomSpec>
+    +rental : RentalSpec
+  }
+
+  interface SeedStore {
+    +hasPending() : bool
+    +load() : DemoFixture
+    +save(fixture)
+    +consume()
   }
 
   class Notification {
@@ -136,22 +142,35 @@ package "Puertos" {
   }
 }
 
-package "Aplicación" {
+package "Aplicación (include/application)" {
   class ClientService
   class RestroomService
   class RentalService
   class InvoiceService
-  class Scheduler
+  class Scheduler {
+    +advanceTo(target) : vector<Date>
+  }
+  class Seeder {
+    +apply(fixture)
+  }
 }
 
-package "Adaptadores" {
+package "Adaptadores (include/adapters)" {
   class SimulatedClock
+  class FileDate
+  class ClockCli
   class FileLogger
-  class WhatsAppMessage
-  class FacebookMessage
-  class InstagramMessage
+  class ConsoleChannel
   class LoggingMessage
+  class ChannelMessageFactory
+  class InMemoryClientRepository
+  class FileSeedStore
+  class SeedCli
   class App
+}
+
+package "Composición (include/composition)" {
+  class System
 }
 
 Client --> Contact
@@ -162,28 +181,42 @@ Rental --> "*" PortableRestroom
 Rental --> Message
 Rental --> NotificationEvent
 Invoice --> Money
-Invoice --> InvoiceStatus
 
-ClientService --> Client
-RestroomService --> PortableRestroom
+ClientService --> ClientRepository
+RestroomService --> RestroomRepository
 RentalService --> Rental
 RentalService --> InvoiceService
 RentalService --> Clock
 RentalService --> Logger
+RentalService --> MessageFactory
 InvoiceService --> Invoice
-InvoiceService --> Rental
 Scheduler --> SimulatedClock
 Scheduler --> RentalService
+Seeder --> ClientService
+Seeder --> RestroomService
+Seeder --> RentalService
+Seeder --> DemoFixture
 
-WhatsAppMessage ..|> Message
-FacebookMessage ..|> Message
-InstagramMessage ..|> Message
+SimulatedClock ..|> Clock
+FileDate ..|> DateSource
+ConsoleChannel ..|> Message
 LoggingMessage ..|> Message
 LoggingMessage --> Message
-SimulatedClock ..|> Clock
 FileLogger ..|> Logger
-App --> ClientService
-App --> RestroomService
-App --> RentalService
+ChannelMessageFactory ..|> MessageFactory
+InMemoryClientRepository ..|> ClientRepository
+FileSeedStore ..|> SeedStore
+SeedCli --> SeedStore
+SeedCli --> FileSeedStore
+
+ClockCli --> FileDate
+App --> DateSource
+App --> SeedStore
+App --> System
 App --> Scheduler
+System --> Clock
+System --> DateSource
+System --> Logger
+System --> MessageFactory
+System --> ClientRepository
 @enduml

@@ -6,6 +6,9 @@
 > vigente está en `docs/adr/0001-alcance-facturacion-y-avisos.md`: se agregaron
 > facturación al crear, dirección de entrega y avisos de entrega y retiro. Donde este
 > texto dice "el aviso se dispara al vencimiento, no al crear", vale el ADR.
+> **Nota (2026-11-29):** el tiempo ya no se controla con el timer del submenú:
+> `ADR-0006` lo reemplaza por `runtime/fecha.txt` y la CLI `qbgotec-clock`; `ADR-0008`
+> hace la siembra un paso manual con fixture. `ADR-0005` y `ADR-0007` quedan supersedidas.
 
 
 ## El caso, en una frase

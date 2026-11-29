@@ -16,18 +16,23 @@
 | Menú principal y submenús | Modelo de clases y relaciones (diagramas `.puml`) |
 | Contrato de entrada/salida por operación | Estrategia de errores en C++ (`ADR-0004`) |
 | Catálogo de mensajes en español | Persistencia (en memoria, `RNF-012`) |
-| Formato exacto de listados y facturas | Timer con hilos (`ADR-0005`) |
-| Reglas de lectura y normalización de entrada | Cobertura y capas de prueba (`ADR-0005`) |
+| Formato exacto de listados y facturas | Reloj compartido por archivo (`ADR-0006`) |
+| Reglas de lectura y normalización de entrada | Cobertura y capas de prueba (`docs/idea.md`) |
 
 ## 2. Arranque
 
-1. La aplicación crea el sistema en memoria: repositorios, `SimulatedClock` con la
-   fecha de hoy, `Scheduler`, `InvoiceService`, `RentalService` y los tres canales mock.
+1. La aplicación lee `runtime/fecha.txt` con `FileDate`; si no existe, lo crea con la
+   fecha del sistema. Crea el sistema en memoria: repositorios, `SimulatedClock` con
+   esa fecha, `Scheduler`, `InvoiceService`, `RentalService` y los tres canales mock.
 2. Los canales se envuelven en `LoggingMessage`, que escribe en `logs/mensajes.log`.
    `FileLogger` escribe en `logs/acciones.log`.
-3. Se muestra el menú principal con la fecha simulada.
-4. Al salir, la aplicación termina sin borrar nada: los logs quedan en disco y los
-   datos en memoria se descartan.
+3. Si existe `runtime/seed.fixture`, la aplicación lo carga, aplica el fixture a
+   través de los servicios y lo consume (`ADR-0008`). Sin fixture, los repositorios
+   quedan vacíos.
+4. Se muestra el menú principal con la fecha simulada.
+5. Al salir, la aplicación termina sin borrar nada: los logs y el archivo de fecha
+   quedan en disco; los datos en memoria se descartan. `make clean` borra todos los
+   archivos de `runtime/` y `logs/`.
 
 ## 3. Menú
 
@@ -40,7 +45,6 @@ Fecha simulada: 2026-11-28
 2. Cubículos
 3. Alquileres
 4. Facturas
-5. Tiempo
 0. Salir
 Opción:
 ```
@@ -90,17 +94,19 @@ No existe edición de período ni de cubículos: la factura congela esos términ
 0. Volver
 ```
 
-### 3.6 Submenú Tiempo
+### 3.6 Reloj externo (fuera del menú)
+
+El tiempo no se gestiona desde la app de alquileres. Se usa el ejecutable
+`qbgotec-clock`, que comparte `runtime/fecha.txt` con la app:
 
 ```text
---- Tiempo ---
-1. Activar timer (1 segundo = 1 día)
-2. Desactivar timer
-3. Estado del timer
-0. Volver
+qbgotec-clock show              # muestra la fecha simulada
+qbgotec-clock advance [N]       # adelanta N días (por defecto 1)
+qbgotec-clock set YYYY-MM-DD    # fija una fecha posterior a la actual
 ```
 
-No existe opción de avanzar un día (`RN-014`, `ADR-0005`).
+Desde `make`: `make clock`, `make advance DAYS=N` y `make set-date DATE=YYYY-MM-DD`.
+No hay submenú Tiempo ni opción de activar/desactivar un timer (`RN-014`, `ADR-0006`).
 
 ## 4. Reglas de entrada
 
@@ -136,11 +142,6 @@ El formato es `MSG-###: texto`. Los tests buscan el código como subcadena.
 | `MSG-010` | Alquiler registrado y facturado. |
 | `MSG-011` | Alquiler cancelado. |
 | `MSG-012` | Dirección del alquiler actualizada. |
-| `MSG-013` | Timer activado. |
-| `MSG-014` | Timer desactivado. |
-| `MSG-015` | El timer ya está activado. |
-| `MSG-016` | El timer ya está desactivado. |
-| `MSG-017` | Estado del timer: {ACTIVADO\|DESACTIVADO}. |
 | `MSG-018` | Tick aplicado. Fecha simulada: {fecha}. |
 | `MSG-019` | Factura emitida. |
 
@@ -172,6 +173,7 @@ El formato es `MSG-###: texto`. Los tests buscan el código como subcadena.
 | `MSG-041` | La factura no existe. |
 | `MSG-046` | El alquiler ya tiene una factura emitida. |
 | `MSG-049` | Fecha inválida: se esperaba `YYYY-MM-DD`. |
+| `MSG-050` | Fixture de demostración inválido. |
 
 ### 5.3 Consultas vacías
 
@@ -322,16 +324,16 @@ entonces reserva y emite la factura. Cualquier fallo deja el sistema sin cambios
 Las facturas son de solo lectura. El único cambio de estado es `PAID → REFUNDED`,
 producido por una cancelación anterior a `desde`.
 
-## 8. Timer y tick
+## 8. Reloj externo y tick
 
-1. El submenú Tiempo activa o desactiva el timer; el estado se conserva mientras la
-   app corre.
-2. En cada iteración del menú, `App` consulta un reloj monotónico y llama al
-   `Scheduler` con el tiempo transcurrido.
-3. Con el timer activo, cada 1000 ms acumulados el `Scheduler` avanza un día y llama
-   a `RentalService::tick()`.
-4. Con el timer desactivado, el tiempo transcurrido se descarta: no se acumula para
-   cuando se reactive.
+1. `runtime/fecha.txt` contiene la fecha simulada en formato `YYYY-MM-DD`. La CLI del
+   reloj es el único medio para cambiarla y solo lo hacia adelante.
+2. En cada iteración del menú, `App` consulta `DateSource` y llama a
+   `Scheduler::advanceTo(fecha)`.
+3. El `Scheduler` avanza **un día por vez** y llama a `RentalService::tick()` en cada
+   día; así un salto de varios días no omite recordatorios.
+4. Si la fecha del archivo es igual o anterior a la del reloj interno, no hay avance:
+   el tiempo nunca retrocede.
 5. `tick()` recorre los alquileres en orden de creación y aplica, por cada uno:
    - si `PENDIENTE` y `hoy >= desde` → `VIGENTE`;
    - si es el día anterior a `desde` → `DeliveryReminder`;
@@ -349,7 +351,9 @@ producido por una cancelación anterior a `desde`.
 | `logs/mensajes.log` | Avisos enviados. | `[YYYY-MM-DD] Evento Canal Destinatario: cuerpo` |
 
 Los dos archivos se abren en modo append y usan la fecha de `Clock.today()`, no la del
-sistema operativo. `logs/` está en `.gitignore` y no es persistencia del dominio.
+sistema operativo. Cuando se aplica un fixture, la siembra deja sus eventos en estos archivos.
+`logs/` está en `.gitignore` y no es persistencia del dominio; `make clean` lo borra
+junto con `runtime/`.
 
 ## 10. Trazabilidad
 
@@ -364,6 +368,7 @@ sistema operativo. `logs/` está en `.gitignore` y no es persistencia del domini
 | RN-007 | AC-020 | BR-013 |
 | RN-008 a RN-012 | AC-021 a AC-025 | BR-021, BR-027 |
 | RN-013, RN-014 | AC-026, AC-027 | BR-022 |
+| RN-021 | AC-034 | BR-001 a BR-027 |
 | RN-015 | AC-028 | BR-020 |
 | RN-016 | AC-029 | — |
 | RN-017 | AC-030 | BR-001 a BR-027 |

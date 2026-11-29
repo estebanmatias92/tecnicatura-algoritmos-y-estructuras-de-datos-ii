@@ -1,6 +1,6 @@
 # ADR-0005 — Reloj simulado y timer por loop-check
 
-- **Estado:** aceptada
+- **Estado:** supersedida por `ADR-0006` (2026-11-29)
 - **Fecha:** 2026-11-28
 - **Relacionada:** `ADR-0001` (avisos), `ADR-0002` (disponibilidad)
 

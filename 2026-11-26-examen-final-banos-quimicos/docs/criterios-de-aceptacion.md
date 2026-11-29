@@ -231,28 +231,33 @@
 - **Dado** el mismo alquiler ya cancelado, **cuando** se repite el tick, **entonces**
   el `CancellationNotice` no se vuelve a enviar.
 
-## RN-013 — Timer opt-in
+## RN-013 — Reloj externo por archivo
 
 **AC-026** · Reglas: BR-022
 
-- **Dado** el timer desactivado, **cuando** transcurre un segundo real, **entonces**
-  la fecha simulada no cambia.
-- **Dado** el timer activado, **cuando** transcurre un segundo real, **entonces** la
-  fecha simulada avanza un día y se reconcilian los alquileres.
-- **Dado** el timer activado, **cuando** transcurren 2500 ms, **entonces** avanzan dos
-  días y quedan 500 ms acumulados para el siguiente tick.
-- **Dado** el timer activado, **cuando** se desactiva, **entonces** los milisegundos
-  posteriores no avanzan la fecha.
+- **Dado** `runtime/fecha.txt` con una fecha, **cuando** la app inicia, **entonces**
+  el menú muestra esa fecha simulada.
+- **Dado** un cambio de fecha hacia adelante en el archivo, **cuando** el menú itera,
+  **entonces** el reloj avanza día por día y emite un `MSG-018` por cada día.
+- **Dado** un salto de varios días que cruza recordatorios, **cuando** se aplica,
+  **entonces** ningún aviso del ciclo de vida se pierde.
+- **Dado** una fecha igual o anterior a la actual, **cuando** la app itera, **entonces**
+  el tiempo no retrocede.
 
-## RN-014 — Sin avance manual
+## RN-014 — CLI externa del reloj
 
 **AC-027** · Reglas: BR-022
 
-- **Dado** el menú Tiempo, **cuando** se muestra, **entonces** solo ofrece activar el
-  timer, desactivarlo y consultar su estado; no existe una opción de avanzar un día.
-- **Dado** un test de servicio, **cuando** se necesita mover el reloj, **entonces** se
-  hace con un `Clock` simulado o con el `Scheduler` y milisegundos controlados, nunca
-  con una opción del menú.
+- **Dado** `qbgotec-clock show`, **cuando** se ejecuta, **entonces** muestra la fecha
+  simulada sin modificarla.
+- **Dado** `qbgotec-clock advance N`, **cuando** se ejecuta, **entonces** la fecha
+  simulada avanza N días.
+- **Dado** `qbgotec-clock set YYYY-MM-DD` con fecha posterior, **cuando** se ejecuta,
+  **entonces** la fecha cambia; con fecha anterior, se rechaza.
+- **Dado** el menú de alquileres, **cuando** se muestra, **entonces** no ofrece
+  gestionar el tiempo.
+- **Dado** un test de servicio, **cuando** necesita mover el reloj, **entonces** usa un
+  `DateSource` falso y `SimulatedClock`, nunca un archivo real.
 
 ## RN-015 — Registro en archivos
 
@@ -272,10 +277,9 @@
 **AC-029** · Reglas: —
 
 - **Dado** la aplicación iniciada, **cuando** se muestra el menú, **entonces** se ven
-  la fecha simulada, las opciones Clientes, Cubículos, Alquileres, Facturas, Tiempo y
-  Salir.
-- **Dado** el submenú Tiempo, **cuando** se muestra, **entonces** ofrece activar el
-  timer, desactivarlo y consultar su estado; no ofrece avanzar un día.
+  la fecha simulada, las opciones Clientes, Cubículos, Alquileres, Facturas y Salir.
+- **Dado** el menú principal, **cuando** se ingresa la opción de Tiempo, **entonces**
+  se informa `MSG-039`; esa gestión vive en la CLI externa del reloj.
 - **Dado** una opción inexistente, **cuando** se ingresa, **entonces** se informa
   `MSG-039` y se vuelve al menú.
 - **Dado** la opción Salir, **cuando** se ingresa, **entonces** la aplicación termina
@@ -324,3 +328,21 @@
   lista el alquiler, **entonces** sus datos siguen visibles.
 - **Dado** un cliente con alquileres activos o un cubículo `RESERVADO`, **cuando** se
   intenta la baja, **entonces** se rechaza con `MSG-035` o `MSG-036`.
+
+## RN-021 — Siembra bajo demanda
+
+**AC-034** · Reglas: BR-001 a BR-027
+
+- **Dado** una app sin fixture pendiente, **cuando** se inicia, **entonces** los
+  repositorios están vacíos y los listados informan `MSG-042` a `MSG-045`.
+- **Dado** `make seed`, **cuando** se ejecuta, **entonces** se escribe un fixture con
+  tres clientes, tres cubículos y un alquiler; la app en marcha no se ve afectada.
+- **Dado** un fixture pendiente, **cuando** arranca la app, **entonces** aplica los
+  datos a través de los servicios, muestra el alquiler `PENDIENTE` con su factura y
+  consume el fixture.
+- **Dado** la fecha simulada del archivo compartido, **cuando** se aplica el fixture,
+  **entonces** el alquiler va de `hoy + 2` a `hoy + 4`.
+- **Dado** un arranque posterior sin un `make seed` nuevo, **cuando** se lista,
+  **entonces** la app vuelve a estar vacía.
+- **Dado** un fixture malformado, **cuando** se carga, **entonces** se rechaza con
+  `MSG-050` y no se crea ningún objeto.

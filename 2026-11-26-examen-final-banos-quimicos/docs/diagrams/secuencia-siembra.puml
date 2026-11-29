@@ -1,0 +1,43 @@
+@startuml
+actor Operador
+participant "qbgotec-seed" as SeedCli
+participant FileSeedStore
+participant "runtime/seed.fixture" as SeedFile
+participant App
+participant Seeder
+participant ClientService
+participant RestroomService
+participant RentalService
+participant Message
+
+== Terminal de desarrollo ==
+Operador -> SeedCli : make seed
+SeedCli -> FileSeedStore : save(DemoFixture)
+FileSeedStore -> SeedFile : escribe clientes, cubículos y alquiler (+2..+4)
+SeedCli --> Operador : datos preparados
+
+== Arranque de la app ==
+Operador -> App : make run
+App -> FileSeedStore : hasPending()
+FileSeedStore --> App : true
+App -> FileSeedStore : load()
+FileSeedStore --> App : DemoFixture
+App -> Seeder : apply(fixture)
+
+loop por cada cliente y cubículo
+  Seeder -> ClientService : create(...)
+  Seeder -> RestroomService : create(...)
+end
+
+Seeder -> RentalService : create(cliente, cubículos, hoy+2, hoy+4)
+RentalService -> Message : send(InvoiceNotice)
+App -> FileSeedStore : consume()
+FileSeedStore -> SeedFile : borra el archivo
+App --> Operador : menú con datos sembrados
+
+== Arranque siguiente ==
+Operador -> App : make run
+App -> FileSeedStore : hasPending()
+FileSeedStore --> App : false
+App --> Operador : menú vacío
+@enduml

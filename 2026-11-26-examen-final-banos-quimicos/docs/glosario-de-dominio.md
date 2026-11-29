@@ -23,6 +23,7 @@
 | `PAID` | Pagada | Estado de una `Invoice` pagada por adelantado al crear el alquiler. |
 | `REFUNDED` | Reintegrada | Estado de una `Invoice` devuelta por una cancelación anterior a `desde`. |
 | `Clock` | Reloj | Puerto que devuelve la fecha de hoy. El dominio nunca lee el reloj del sistema operativo. |
+| `DateSource` | Fuente de fecha | Puerto que la app consulta para saber qué fecha quiere el operador. Lo implementa `FileDate` y un doble en los tests. |
 | `Logger` | Registro | Puerto de observabilidad que registra eventos del dominio y del servicio. |
 | `sentEvents` | — | Conjunto de `NotificationEvent` ya enviados por el `Rental`; impide duplicar un aviso. |
 | `PENDIENTE` | Pendiente | Alquiler activo cuyo `desde` todavía no llegó; la ventana pendiente es de hasta 5 días antes de `desde`. Sus cubículos están reservados. |
@@ -46,8 +47,17 @@
 
 | Término (código) | Término en la consigna | Definición |
 |------------------|------------------------|------------|
-| `Scheduler` | — | Envoltorio que hace avanzar el tiempo simulado un día por tick; el timer aplica un día por segundo real. Es el único camino de avance: no hay opción manual. |
-| `SimulatedClock` | — | Implementación de `Clock` con una fecha propia que avanza un día o n días. |
+| `Scheduler` | — | Aplica `advanceTo(fecha)`: avanza el reloj simulado un día por vez y llama a `tick()` en cada día. Es el único camino de avance del tiempo. |
+| `SimulatedClock` | — | Implementación de `Clock` con una fecha propia que avanza un día por vez. |
+| `FileDate` | — | Adaptador que lee y escribe `runtime/fecha.txt`. Implementa `DateSource`; crea el archivo con la fecha del sistema si falta. |
+| `qbgotec-clock` | — | CLI externa del reloj: `show`, `advance N` y `set YYYY-MM-DD`. Solo adelanta la fecha. |
+| `DemoFixture` | Fixture de demostración | Datos puros de la siembra: clientes, cubículos y un alquiler con desplazamientos de días relativos. Vive en `ports/SeedStore.hpp`. |
+| `SeedStore` | — | Puerto que separa al productor del fixture (la CLI) de su consumidor (la app): `hasPending`, `load`, `save` y `consume`. |
+| `Seeder` | Siembra | Servicio que aplica un `DemoFixture` a través de los servicios, respetando validaciones y logs. |
+| `FileSeedStore` | — | Adaptador que guarda el fixture en `runtime/seed.fixture`. |
+| `qbgotec-seed` | — | CLI de desarrollo: `write`, `show` y `clear`. Se usa con `make seed` y `make unseed`. |
+| `Puerto` | — | Interfaz del lado del core (`Clock`, `DateSource`, `Message`, `Logger`, repositorios, `MessageFactory`). Los adaptadores la implementan. |
+| `Adaptador` | — | Implementación concreta de un puerto: consola, canales, logs, reloj, repositorios en memoria. |
 | `LoggingMessage` | — | Decorador de `Message` que delega el envío al canal concreto y registra el aviso. |
 | `FileLogger` | — | Implementación de `Logger` que escribe en `logs/*.log`. |
 | `App` | — | Borde estable de la consola; recibe `std::istream&` y `std::ostream&`. |
@@ -66,4 +76,5 @@
 | `Notification` como sinónimo de canal | `Message` (puerto) / `Notification` (value object) | `Message` es el canal; `Notification` es el value object que se envía. |
 | `Notifier`, `Sender` | `Message` | Un solo nombre para el puerto de salida. |
 | `Clock` como `now()` del sistema | `Clock.today()` inyectado | El dominio no consulta el reloj del sistema operativo. |
+| Timer dentro del menú | `qbgotec-clock` + `DateSource` | El tiempo se controla desde otra terminal, sin mezclarlo con los alquileres. |
 | `Log` como tipo | `Logger` (puerto) | "log" queda solo para los archivos de `logs/`. |

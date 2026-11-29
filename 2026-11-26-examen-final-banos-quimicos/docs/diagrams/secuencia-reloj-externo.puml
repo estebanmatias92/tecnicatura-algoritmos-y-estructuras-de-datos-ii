@@ -1,0 +1,50 @@
+@startuml
+participant "qbgotec-clock" as ClockCli
+participant FileDate
+participant App
+participant Scheduler
+participant SimulatedClock
+participant RentalService
+participant Rental
+participant PortableRestroom
+participant Message
+
+== Otra terminal: se adelanta la fecha ==
+Operador -> ClockCli : advance N
+ClockCli -> FileDate : today()
+ClockCli -> FileDate : setToday(hoy + N)
+FileDate -> FileDate : escribe runtime/fecha.txt
+ClockCli --> Operador : Fecha simulada: {nueva}
+
+== Menú de alquileres: se percibe el cambio ==
+Operador -> App : cualquier opción
+App -> FileDate : today()
+FileDate --> App : fecha del archivo
+App -> Scheduler : advanceTo(fecha)
+
+loop por cada día hasta alcanzar la fecha
+  Scheduler -> SimulatedClock : advance(1)
+  Scheduler -> RentalService : tick()
+  RentalService -> SimulatedClock : today()
+  RentalService -> Rental : tick(today)
+
+  alt alquiler activo
+    alt today == desde - 1
+      Rental -> Message : send(DeliveryReminder)
+    end
+    alt today == hasta - 1
+      Rental -> Message : send(PickupReminder)
+    end
+    alt PENDIENTE y today >= desde
+      Rental -> Rental : VIGENTE
+    end
+    alt VIGENTE y today > hasta
+      Rental -> PortableRestroom : release()
+      Rental -> Message : send(ExpiryNotice)
+      Rental -> Rental : VENCIDO
+    end
+  end
+  Scheduler --> App : fecha aplicada
+  App --> Operador : MSG-018: Tick aplicado
+end
+@enduml

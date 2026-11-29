@@ -2,7 +2,7 @@
 
 - **Estado:** aceptada
 - **Fecha:** 2026-11-28
-- **Relacionada:** `ADR-0001` (alcance), `ADR-0005` (tiempo)
+- **Relacionada:** `ADR-0001` (alcance), `ADR-0006` (tiempo)
 
 ## Contexto
 

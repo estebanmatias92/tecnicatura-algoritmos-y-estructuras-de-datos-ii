@@ -88,7 +88,7 @@ proporcionales ni notas de crédito: es alcance explícitamente fuera del examen
 y se envía solo si su evento no está en el conjunto; después se inserta. Los avisos
 de entrega y retiro se disparan en el tick comparando la fecha exacta, no con `<=`:
 si el operador salta días, el aviso no se envía tarde. Por eso el `Scheduler` avanza
-día a día (ADR-0005).
+día a día (ADR-0006).
 
 ### BR-023 — Atomicidad del alta
 

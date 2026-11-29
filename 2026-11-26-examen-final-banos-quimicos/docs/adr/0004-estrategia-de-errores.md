@@ -38,5 +38,5 @@ redacción rompería los tests; el código `MSG-###` es el identificador estable
 - La consola captura `DomainError` y muestra el mensaje del catálogo; el dominio no
   conoce la consola.
 - Las pruebas de servicio y de consola comparten los mismos códigos.
-- El tick puede repetirse sin efectos duplicados, lo que simplifica el timer y los
+- El tick puede repetirse sin efectos duplicados, lo que simplifica el avance por
   saltos de fecha.

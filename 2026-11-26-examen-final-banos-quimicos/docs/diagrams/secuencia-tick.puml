@@ -1,14 +1,13 @@
 @startuml
 participant Scheduler
-participant SimulatedClock
 participant RentalService
+participant SimulatedClock
 participant Rental
 participant PortableRestroom
 participant Message
 
-Scheduler -> SimulatedClock : advance(1)
 Scheduler -> RentalService : tick()
-RentalService -> RentalService : today = clock.today()
+RentalService -> SimulatedClock : today()
 
 loop por cada alquiler
   RentalService -> Rental : tick(today)
@@ -38,5 +37,5 @@ loop por cada alquiler
 end
 
 RentalService --> Scheduler : transiciones registradas
-Scheduler --> Scheduler : imprime MSG-018 con la fecha nueva
+note over Scheduler : advanceTo(fecha) repite este tick por cada día aplicado
 @enduml

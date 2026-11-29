@@ -41,7 +41,7 @@ it for `/domain-modeling`).
 If your output contradicts an existing ADR, surface it explicitly rather than
 silently overriding:
 
-> _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+> _Contradicts ADR-0099 (event-sourced orders), but worth reopening because…_
 
 ## File structure
 
@@ -63,7 +63,14 @@ English, prose in Spanish.
 │   ├── adr/
 │   ├── diagrams/*.puml|*.svg
 │   └── agents/
-├── include/*.hpp
-├── src/*.cpp
-└── tests/*.cpp
+├── include/
+│   ├── domain/        # entidades y value objects
+│   ├── ports/         # Clock, DateSource, Message, Logger, repositorios, MessageFactory
+│   ├── application/   # servicios, Scheduler, Seeder
+│   ├── adapters/      # App, ClockCli, canales, logs, reloj, repositorios en memoria
+│   ├── composition/   # System
+│   └── shared/        # MessageCatalog, Text
+├── src/               # espejo de include/ + main.cpp y main_clock.cpp
+└── tests/
+    ├── domain/  application/  adapters/  integration/  support/
 ```

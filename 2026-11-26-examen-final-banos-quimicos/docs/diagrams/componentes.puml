@@ -2,6 +2,11 @@
 left to right direction
 skinparam packageStyle rectangle
 
+package "Herramienta externa" {
+  [qbgotec-clock CLI] as ClockCli
+  [qbgotec-seed CLI] as SeedCli
+}
+
 package "Adaptador de entrada" {
   [App consola]
 }
@@ -12,6 +17,7 @@ package "Aplicación" {
   [RentalService]
   [InvoiceService]
   [Scheduler]
+  [Seeder]
 }
 
 package "Dominio" {
@@ -24,7 +30,11 @@ package "Dominio" {
 package "Puertos de salida" {
   [Message]
   [Clock]
+  [DateSource]
   [Logger]
+  [Repositorios]
+  [MessageFactory]
+  [SeedStore]
 }
 
 package "Adaptadores de salida" {
@@ -33,8 +43,25 @@ package "Adaptadores de salida" {
   [Instagram mock]
   [LoggingMessage]
   [SimulatedClock]
+  [FileDate]
+  [Repositorios en memoria]
   [FileLogger]
+  [FileSeedStore]
 }
+
+package "Composición" {
+  [System]
+}
+
+[runtime/fecha.txt] as DateFile
+[runtime/seed.fixture] as SeedFile
+
+ClockCli --> DateFile : escribe
+SeedCli --> SeedFile : escribe / limpia
+[App consola] --> DateSource : consulta
+DateSource --> DateFile : lee
+[App consola] --> SeedStore : consulta si hay fixture
+SeedStore --> SeedFile : lee y consume
 
 [App consola] --> [ClientService]
 [App consola] --> [RestroomService]
@@ -47,11 +74,15 @@ package "Adaptadores de salida" {
 [RentalService] --> [InvoiceService]
 [InvoiceService] --> [Invoice]
 [Scheduler] --> [RentalService]
+[Scheduler] --> [Clock]
+[Seeder] --> [ClientService]
+[Seeder] --> [RestroomService]
+[Seeder] --> [RentalService]
 
-[RentalService] --> [Clock]
 [RentalService] --> [Logger]
 [Rental] --> [Message]
 [InvoiceService] --> [Message]
+[App consola] --> [System]
 
 [WhatsApp mock] ..|> [Message]
 [Facebook mock] ..|> [Message]
@@ -61,5 +92,8 @@ package "Adaptadores de salida" {
 [LoggingMessage] --> [Facebook mock]
 [LoggingMessage] --> [Instagram mock]
 [SimulatedClock] ..|> [Clock]
+[FileDate] ..|> [DateSource]
+[Repositorios en memoria] ..|> [Repositorios]
 [FileLogger] ..|> [Logger]
+[FileSeedStore] ..|> [SeedStore]
 @enduml
