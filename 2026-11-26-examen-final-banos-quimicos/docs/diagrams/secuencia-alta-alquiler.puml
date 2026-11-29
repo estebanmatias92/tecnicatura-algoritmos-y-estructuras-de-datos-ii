@@ -1,0 +1,43 @@
+@startuml
+actor Operador
+participant App
+participant RentalService
+participant Rental
+participant PortableRestroom
+participant InvoiceService
+participant Invoice
+participant Message
+
+Operador -> App : 3 > 1 (alta de alquiler)
+App -> App : lee cliente, cubículos, fechas y dirección
+App -> RentalService : create(clientId, restroomIds, desde, hasta, address)
+RentalService -> RentalService : valida cliente y cubículos
+RentalService -> Rental : new Rental(..., today, message)
+Rental -> Rental : valida fechas, topes, dirección y duplicados
+Rental -> PortableRestroom : reserve()
+PortableRestroom --> Rental : RESERVADO
+Rental --> RentalService : alquiler PENDIENTE o VIGENTE
+RentalService -> RentalService : guarda el alquiler
+RentalService -> InvoiceService : issue(rental)
+InvoiceService -> Invoice : new Invoice(number, rentalId, today, total)
+note over Invoice : total = suma(dailyRate x dias inclusivos)
+InvoiceService -> InvoiceService : guarda la factura
+InvoiceService -> Rental : notify(InvoiceNotice, cuerpo)
+Rental -> Message : send(Notification)
+Message --> Rental : aviso entregado
+RentalService --> App : alquiler + factura
+App --> Operador : MSG-010 + número y total
+
+alt cliente inexistente o inactivo
+  RentalService --> App : DomainError MSG-024
+  App --> Operador : MSG-024
+end
+
+alt cubículo reservado
+  Rental -> PortableRestroom : reserve() falla
+  PortableRestroom --> Rental : DomainError MSG-029
+  Rental --> RentalService : DomainError MSG-029
+  RentalService --> App : DomainError MSG-029
+  App --> Operador : MSG-029 (sin reservas ni factura)
+end
+@enduml

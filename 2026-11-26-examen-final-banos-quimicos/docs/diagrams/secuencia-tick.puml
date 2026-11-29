@@ -1,0 +1,42 @@
+@startuml
+participant Scheduler
+participant SimulatedClock
+participant RentalService
+participant Rental
+participant PortableRestroom
+participant Message
+
+Scheduler -> SimulatedClock : advance(1)
+Scheduler -> RentalService : tick()
+RentalService -> RentalService : today = clock.today()
+
+loop por cada alquiler
+  RentalService -> Rental : tick(today)
+
+  alt alquiler terminal (VENCIDO o CANCELADO)
+    Rental --> RentalService : sin cambios
+  else alquiler activo
+    alt today == desde - 1
+      Rental -> Message : send(DeliveryReminder)
+    end
+
+    alt today == hasta - 1
+      Rental -> Message : send(PickupReminder)
+    end
+
+    alt PENDIENTE y today >= desde
+      Rental -> Rental : VIGENTE
+    end
+
+    alt VIGENTE y today > hasta
+      Rental -> PortableRestroom : release()
+      PortableRestroom --> Rental : DISPONIBLE
+      Rental -> Message : send(ExpiryNotice)
+      Rental -> Rental : VENCIDO
+    end
+  end
+end
+
+RentalService --> Scheduler : transiciones registradas
+Scheduler --> Scheduler : imprime MSG-018 con la fecha nueva
+@enduml

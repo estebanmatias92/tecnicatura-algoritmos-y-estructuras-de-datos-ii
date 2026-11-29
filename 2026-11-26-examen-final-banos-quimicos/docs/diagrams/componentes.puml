@@ -1,0 +1,65 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+package "Adaptador de entrada" {
+  [App consola]
+}
+
+package "Aplicación" {
+  [ClientService]
+  [RestroomService]
+  [RentalService]
+  [InvoiceService]
+  [Scheduler]
+}
+
+package "Dominio" {
+  [Client]
+  [PortableRestroom]
+  [Rental]
+  [Invoice]
+}
+
+package "Puertos de salida" {
+  [Message]
+  [Clock]
+  [Logger]
+}
+
+package "Adaptadores de salida" {
+  [WhatsApp mock]
+  [Facebook mock]
+  [Instagram mock]
+  [LoggingMessage]
+  [SimulatedClock]
+  [FileLogger]
+}
+
+[App consola] --> [ClientService]
+[App consola] --> [RestroomService]
+[App consola] --> [RentalService]
+[App consola] --> [Scheduler]
+
+[ClientService] --> [Client]
+[RestroomService] --> [PortableRestroom]
+[RentalService] --> [Rental]
+[RentalService] --> [InvoiceService]
+[InvoiceService] --> [Invoice]
+[Scheduler] --> [RentalService]
+
+[RentalService] --> [Clock]
+[RentalService] --> [Logger]
+[Rental] --> [Message]
+[InvoiceService] --> [Message]
+
+[WhatsApp mock] ..|> [Message]
+[Facebook mock] ..|> [Message]
+[Instagram mock] ..|> [Message]
+[LoggingMessage] ..|> [Message]
+[LoggingMessage] --> [WhatsApp mock]
+[LoggingMessage] --> [Facebook mock]
+[LoggingMessage] --> [Instagram mock]
+[SimulatedClock] ..|> [Clock]
+[FileLogger] ..|> [Logger]
+@enduml

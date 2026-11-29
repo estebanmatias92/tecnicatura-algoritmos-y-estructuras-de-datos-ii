@@ -1,0 +1,189 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "Dominio" {
+  class Client {
+    -id : int
+    -name : string
+    -contact : Contact
+    -deleted : bool
+    +Client(id, name, contact)
+    +rename(name)
+    +changeContact(contact)
+    +markDeleted()
+    +isDeleted() : bool
+  }
+
+  class Contact {
+    -channel : Channel
+    -address : string
+    +Contact(channel, address)
+    +channel() : Channel
+    +address() : string
+  }
+
+  enum Channel {
+    WhatsApp
+    Facebook
+    Instagram
+  }
+
+  class PortableRestroom {
+    -id : int
+    -code : string
+    -dailyRate : Money
+    -state : RestroomState
+    -deleted : bool
+    +PortableRestroom(id, code, dailyRate)
+    +reserve()
+    +release()
+    +changeCode(code)
+    +changeDailyRate(rate)
+    +markDeleted()
+    +isDeleted() : bool
+  }
+
+  enum RestroomState {
+    DISPONIBLE
+    RESERVADO
+  }
+
+  class Rental {
+    -id : int
+    -client : Client*
+    -restrooms : PortableRestroom**
+    -desde : Date
+    -hasta : Date
+    -address : string
+    -status : RentalStatus
+    -sentEvents : set<NotificationEvent>
+    -message : Message*
+    +Rental(id, client, restrooms, desde, hasta, address, today, message)
+    +tick(today)
+    +cancel(today) : bool
+    +changeAddress(address)
+    +notify(event, body)
+    +status() : RentalStatus
+  }
+
+  enum RentalStatus {
+    PENDIENTE
+    VIGENTE
+    VENCIDO
+    CANCELADO
+  }
+
+  class Invoice {
+    -id : int
+    -number : string
+    -rentalId : int
+    -issuedOn : Date
+    -total : Money
+    -status : InvoiceStatus
+    +Invoice(id, number, rentalId, issuedOn, total)
+    +refund()
+    +status() : InvoiceStatus
+  }
+
+  enum InvoiceStatus {
+    PAID
+    REFUNDED
+  }
+
+  class Date {
+    +parse(text) : Date
+    +toString() : string
+    +addDays(n) : Date
+    +daysUntil(other) : int
+  }
+
+  class Money {
+    -cents : long long
+    +fromCents(cents) : Money
+    +parse(text) : Money
+    +toString() : string
+    +operator+(other) : Money
+    +operator*(factor) : Money
+  }
+}
+
+package "Puertos" {
+  interface Message {
+    +send(notification : Notification)
+  }
+
+  interface Clock {
+    +today() : Date
+  }
+
+  interface Logger {
+    +log(event : string)
+  }
+
+  class Notification {
+    +event : NotificationEvent
+    +contact : Contact
+    +body : string
+  }
+
+  enum NotificationEvent {
+    InvoiceNotice
+    DeliveryReminder
+    PickupReminder
+    ExpiryNotice
+    CancellationNotice
+  }
+}
+
+package "Aplicación" {
+  class ClientService
+  class RestroomService
+  class RentalService
+  class InvoiceService
+  class Scheduler
+}
+
+package "Adaptadores" {
+  class SimulatedClock
+  class FileLogger
+  class WhatsAppMessage
+  class FacebookMessage
+  class InstagramMessage
+  class LoggingMessage
+  class App
+}
+
+Client --> Contact
+Contact --> Channel
+PortableRestroom --> Money
+Rental --> Client
+Rental --> "*" PortableRestroom
+Rental --> Message
+Rental --> NotificationEvent
+Invoice --> Money
+Invoice --> InvoiceStatus
+
+ClientService --> Client
+RestroomService --> PortableRestroom
+RentalService --> Rental
+RentalService --> InvoiceService
+RentalService --> Clock
+RentalService --> Logger
+InvoiceService --> Invoice
+InvoiceService --> Rental
+Scheduler --> SimulatedClock
+Scheduler --> RentalService
+
+WhatsAppMessage ..|> Message
+FacebookMessage ..|> Message
+InstagramMessage ..|> Message
+LoggingMessage ..|> Message
+LoggingMessage --> Message
+SimulatedClock ..|> Clock
+FileLogger ..|> Logger
+App --> ClientService
+App --> RestroomService
+App --> RentalService
+App --> Scheduler
+@enduml
