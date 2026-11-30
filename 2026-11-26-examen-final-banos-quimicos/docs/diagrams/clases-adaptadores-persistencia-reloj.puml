@@ -1,0 +1,65 @@
+@startuml
+' Clases: 14 (objetivo 7-15)
+' Adaptadores de persistencia y reloj. Todas las realizaciones hacia arriba.
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 28
+skinparam ranksep 38
+skinparam packageStyle rectangle
+hide empty members
+top to bottom direction
+
+package "Puertos" {
+  interface Clock <<puerto>>
+  interface DateSource <<puerto>>
+  interface SeedStore <<puerto>>
+  interface ClientRepository <<puerto>>
+  interface RestroomRepository <<puerto>>
+  interface RentalRepository <<puerto>>
+  interface InvoiceRepository <<puerto>>
+}
+
+package "Adaptadores" {
+  class SimulatedClock <<adaptador>> {
+    +today() : Date
+    +advance(days)
+  }
+
+  class FileDate <<adaptador>> {
+    -path : string
+    +today() : Date
+    +setToday(date)
+  }
+
+  class FileSeedStore <<adaptador>> {
+    -path : string
+    +hasPending() : bool
+    +load() : DemoFixture
+    +save(fixture)
+    +consume()
+  }
+
+  class InMemoryClientRepository <<adaptador>>
+  class InMemoryRestroomRepository <<adaptador>>
+  class InMemoryRentalRepository <<adaptador>>
+  class InMemoryInvoiceRepository <<adaptador>>
+}
+
+SimulatedClock .up.|> Clock
+FileDate .up.|> DateSource
+FileSeedStore .up.|> SeedStore
+InMemoryClientRepository .up.|> ClientRepository
+InMemoryRestroomRepository .up.|> RestroomRepository
+InMemoryRentalRepository .up.|> RentalRepository
+InMemoryInvoiceRepository .up.|> InvoiceRepository
+
+note bottom of InMemoryClientRepository
+  Los repositorios en memoria operan sobre Client,
+  PortableRestroom, Rental e Invoice (ver clases-dominio.puml).
+end note
+
+note bottom of FileSeedStore
+  ClockCli y SeedCli se muestran en clases-composicion.puml.
+end note
+
+@enduml

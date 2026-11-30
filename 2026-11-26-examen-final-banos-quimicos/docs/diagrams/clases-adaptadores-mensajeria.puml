@@ -1,0 +1,60 @@
+@startuml
+' Clases: 8 (objetivo 7-15)
+' Adaptadores de mensajería y logging. Realizaciones hacia arriba;
+' asociaciones hacia la derecha.
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam packageStyle rectangle
+hide empty members
+top to bottom direction
+
+package "Puertos" {
+  interface Message <<puerto>> {
+    +send(notification : Notification)
+  }
+
+  interface MessageFactory <<puerto>> {
+    +forContact(contact : Contact) : Message
+  }
+
+  interface Logger <<puerto>> {
+    +log(event : string)
+  }
+
+  interface Clock <<puerto>> {
+    +today() : Date
+  }
+}
+
+package "Adaptadores" {
+  class ConsoleChannel <<adaptador>> {
+    -name : string
+    +send(notification)
+  }
+
+  class LoggingMessage <<decorador>> {
+    +send(notification)
+  }
+
+  class ChannelMessageFactory <<adaptador>> {
+    +forContact(contact) : Message
+  }
+
+  class FileLogger <<adaptador>> {
+    +log(event)
+  }
+}
+
+ConsoleChannel .up.|> Message
+LoggingMessage .up.|> Message
+ChannelMessageFactory .up.|> MessageFactory
+FileLogger .up.|> Logger
+
+LoggingMessage --> Message : inner
+LoggingMessage --> Logger
+ChannelMessageFactory --> Message : canales
+FileLogger --> Clock : timestamp
+
+@enduml

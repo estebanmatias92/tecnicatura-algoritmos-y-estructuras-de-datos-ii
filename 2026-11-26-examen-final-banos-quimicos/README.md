@@ -132,7 +132,7 @@ día, sin perder recordatorios.
 | `docs/especificacion-funcional.md` | Menú, contratos, catálogo `MSG-###` y formatos. |
 | `docs/glosario-de-dominio.md` | Vocabulario del dominio y del diseño. |
 | `docs/adr/` | Decisiones de arquitectura; `ADR-0006` reemplaza `ADR-0005` y `ADR-0008` reemplaza `ADR-0007`. |
-| `docs/diagrams/` | Diagramas PlantUML y sus `.svg`. |
+| `docs/diagrams/` | Diagramas PlantUML y sus `.svg`; ver `docs/diagrams/README.md` para el criterio, el índice y la trazabilidad de clases. |
 
 ## Pruebas
 

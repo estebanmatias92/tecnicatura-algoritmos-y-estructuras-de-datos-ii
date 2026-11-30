@@ -1,0 +1,150 @@
+@startuml
+' Clases: 15 (objetivo 7-15)
+' Modelo de dominio. Se eliden getters, setters, operadores y helpers privados.
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+
+package "Dominio" {
+  class Client <<entidad>> {
+    -id : int
+    -name : string
+    -deleted : bool
+    +rename(name)
+    +changeContact(contact)
+    +markDeleted()
+  }
+
+  class Contact <<VO>> {
+    -channel : Channel
+    -address : string
+  }
+
+  enum Channel {
+    WhatsApp
+    Facebook
+    Instagram
+  }
+
+  class PortableRestroom <<entidad>> {
+    -id : int
+    -code : string
+    -dailyRate : Money
+    -state : RestroomState
+    -deleted : bool
+    +reserve()
+    +release()
+    +markDeleted()
+  }
+
+  enum RestroomState {
+    DISPONIBLE
+    RESERVADO
+  }
+
+  class Rental <<entidad>> {
+    -id : int
+    -desde : Date
+    -hasta : Date
+    -address : string
+    -status : RentalStatus
+    -sentEvents : set<NotificationEvent>
+    +tick(today)
+    +cancel(today) : bool
+    +changeAddress(address)
+    +total() : Money
+  }
+
+  enum RentalStatus {
+    PENDIENTE
+    VIGENTE
+    VENCIDO
+    CANCELADO
+  }
+
+  class Invoice <<entidad>> {
+    -id : int
+    -number : string
+    -rentalId : int
+    -issuedOn : Date
+    -total : Money
+    -status : InvoiceStatus
+    +refund()
+  }
+
+  enum InvoiceStatus {
+    PAID
+    REFUNDED
+  }
+
+  class Date <<VO>> {
+    +parse(text) : Date
+    +toString() : string
+    +addDays(n) : Date
+    +daysUntil(other) : int
+  }
+
+  class Money <<VO>> {
+    -cents : long long
+    +parse(text) : Money
+    +toString() : string
+  }
+
+  class Notification <<VO>> {
+    +event : NotificationEvent
+    +contact : Contact
+    +body : string
+  }
+
+  enum NotificationEvent {
+    InvoiceNotice
+    DeliveryReminder
+    PickupReminder
+    ExpiryNotice
+    CancellationNotice
+  }
+
+  class DomainError <<excepción>> {
+    -code : string
+    +code() : string
+  }
+}
+
+package "Puerto referenciado" {
+  interface Message <<puerto>> {
+    +send(notification : Notification)
+  }
+}
+
+Client *-- Contact
+Contact --> Channel
+PortableRestroom *-- Money
+PortableRestroom --> RestroomState
+Rental --> Client : client
+Rental o-- "*" PortableRestroom : restrooms
+Rental *-- Date : desde / hasta
+Rental --> RentalStatus
+Rental --> NotificationEvent : sentEvents
+Rental --> Message : notify
+Invoice *-- Date : issuedOn
+Invoice *-- Money : total
+Invoice --> InvoiceStatus
+Notification --> NotificationEvent
+Notification *-- Contact
+
+note right of DomainError
+  Hereda de std::runtime_error.
+  Es la excepción de dominio que usan
+  servicios y entidades.
+end note
+
+note bottom of Invoice
+  Invoice referencia a Rental por rentalId
+  (no guarda una referencia al objeto).
+end note
+
+@enduml

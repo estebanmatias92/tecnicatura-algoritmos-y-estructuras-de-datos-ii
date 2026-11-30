@@ -1,0 +1,104 @@
+@startuml
+' Clases: 14 (objetivo 7-15)
+' Servicios de aplicación y los puertos que consumen. Las referencias privadas
+' se eliden: las flechas las representan.
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+
+package "Aplicación" {
+  class ClientService <<servicio>> {
+    +create(name, contact) : Client
+    +update(id, name, contact)
+    +remove(id)
+    +list() : vector<Client*>
+  }
+
+  class RestroomService <<servicio>> {
+    +create(code, dailyRate) : PortableRestroom
+    +update(id, code, dailyRate)
+    +remove(id)
+    +list() : vector<PortableRestroom*>
+  }
+
+  class RentalService <<servicio>> {
+    +create(clientId, restroomIds, desde, hasta, address) : Rental
+    +cancel(rentalId) : bool
+    +changeAddress(rentalId, address)
+    +tick()
+    +list() : vector<Rental*>
+  }
+
+  class InvoiceService <<servicio>> {
+    +issue(rental, today) : Invoice
+    +refund(invoice)
+    +findByRental(rentalId) : Invoice*
+    +list() : vector<Invoice*>
+  }
+
+  class Scheduler <<servicio>> {
+    +advanceTo(target) : vector<Date>
+  }
+
+  class Seeder <<servicio>> {
+    +apply(fixture)
+  }
+}
+
+package "Puertos" {
+  interface ClientRepository <<puerto>>
+  interface RestroomRepository <<puerto>>
+  interface RentalRepository <<puerto>>
+  interface InvoiceRepository <<puerto>>
+  interface Clock <<puerto>>
+  interface Logger <<puerto>>
+  interface MessageFactory <<puerto>>
+}
+
+package "Siembra" {
+  class DemoFixture <<struct>>
+}
+
+ClientService --> ClientRepository
+ClientService --> RentalRepository
+ClientService --> Logger
+
+RestroomService --> RestroomRepository
+RestroomService --> RentalRepository
+RestroomService --> Logger
+
+RentalService --> ClientRepository
+RentalService --> RestroomRepository
+RentalService --> RentalRepository
+RentalService --> Logger
+RentalService --> Clock
+RentalService --> MessageFactory
+RentalService --> InvoiceService
+
+InvoiceService --> InvoiceRepository
+InvoiceService --> Logger
+
+Scheduler --> RentalService
+
+Seeder --> ClientService
+Seeder --> RestroomService
+Seeder --> RentalService
+Seeder --> Clock
+Seeder ..> DemoFixture
+
+note right of Scheduler
+  Depende además del adaptador SimulatedClock
+  porque necesita advance(), que no está en Clock.
+  Ver clases-adaptadores-persistencia-reloj.puml.
+end note
+
+note bottom of Seeder
+  makeDemoFixture() construye el DemoFixture;
+  es una función libre, no una clase.
+end note
+
+@enduml

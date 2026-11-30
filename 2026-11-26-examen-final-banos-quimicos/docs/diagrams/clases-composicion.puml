@@ -1,0 +1,70 @@
+@startuml
+' Clases: 15 (objetivo 7-15)
+' Entrada y composición. Se muestran las dependencias de cableado; los detalles
+' se eliden con notas.
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+
+package "Entrada" {
+  class App <<adaptador de entrada>>
+  class ClockCli <<CLI>>
+  class SeedCli <<CLI>>
+}
+
+package "Composición" {
+  class System <<composition root>>
+}
+
+package "Aplicación" {
+  class ClientService <<servicio>>
+  class RestroomService <<servicio>>
+  class RentalService <<servicio>>
+  class InvoiceService <<servicio>>
+  class Scheduler <<servicio>>
+}
+
+package "Adaptadores y puertos" {
+  class SimulatedClock <<adaptador>>
+  interface Logger <<puerto>>
+  class ConsoleChannel <<adaptador>>
+  class LoggingMessage <<decorador>>
+  class FileDate <<adaptador>>
+  interface SeedStore <<puerto>>
+}
+
+App *-- System
+App *-- SimulatedClock
+App *-- FileDate
+App *-- SeedStore
+App --> Scheduler
+
+ClockCli --> FileDate
+SeedCli --> SeedStore
+
+System --> SimulatedClock
+System *-- "2" Logger
+System *-- "3" ConsoleChannel
+System *-- "3" LoggingMessage
+System *-- ClientService
+System *-- RestroomService
+System *-- RentalService
+System *-- InvoiceService
+System *-- Scheduler
+
+note bottom of App
+  App posee FileDate (expuesto como DateSource),
+  FileSeedStore (como SeedStore), SimulatedClock y dos Logger;
+  los Logger se transfieren a System.
+end note
+
+note bottom of System
+  System compone los 4 InMemory*Repository y
+  ChannelMessageFactory; se eliden para no superar 15 clases.
+end note
+
+@enduml

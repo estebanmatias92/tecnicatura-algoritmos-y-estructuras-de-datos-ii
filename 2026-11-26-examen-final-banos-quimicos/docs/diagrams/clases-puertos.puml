@@ -1,0 +1,116 @@
+@startuml
+' Clases: 14 (objetivo 7-15)
+' Puertos (contratos) y estructuras de siembra. Se muestran solo las operaciones
+' del contrato; los atributos de los puertos no existen.
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+
+package "Puertos de salida" {
+  interface Message <<puerto>> {
+    +send(notification : Notification)
+  }
+
+  interface MessageFactory <<puerto>> {
+    +forContact(contact : Contact) : Message
+  }
+
+  interface Clock <<puerto>> {
+    +today() : Date
+  }
+
+  interface DateSource <<puerto>> {
+    +today() : Date
+  }
+
+  interface Logger <<puerto>> {
+    +log(event : string)
+  }
+
+  interface ClientRepository <<puerto>> {
+    +add(name, contact) : Client
+    +find(id) : Client*
+    +all() : vector<Client*>
+    +active() : vector<Client*>
+    +nextId() : int
+  }
+
+  interface RestroomRepository <<puerto>> {
+    +add(code, dailyRate) : PortableRestroom
+    +find(id) : PortableRestroom*
+    +all() : vector<PortableRestroom*>
+    +active() : vector<PortableRestroom*>
+    +codeExists(code, exceptId) : bool
+    +nextId() : int
+  }
+
+  interface RentalRepository <<puerto>> {
+    +add(rental) : Rental
+    +find(id) : Rental*
+    +all() : vector<Rental*>
+    +hasActiveForClient(clientId) : bool
+    +hasActiveForRestroom(restroomId) : bool
+    +nextId() : int
+  }
+
+  interface InvoiceRepository <<puerto>> {
+    +add(rentalId, issuedOn, total) : Invoice
+    +find(id) : Invoice*
+    +findByNumber(number) : Invoice*
+    +findByRental(rentalId) : Invoice*
+    +all() : vector<Invoice*>
+    +nextId() : int
+  }
+
+  interface SeedStore <<puerto>> {
+    +hasPending() : bool
+    +load() : DemoFixture
+    +save(fixture)
+    +consume()
+  }
+}
+
+package "Estructuras de siembra" {
+  class DemoFixture <<struct>> {
+    +clients : vector<ClientSpec>
+    +restrooms : vector<RestroomSpec>
+    +rental : RentalSpec
+  }
+
+  class ClientSpec <<struct>> {
+    +name : string
+    +channel : int
+    +address : string
+  }
+
+  class RestroomSpec <<struct>> {
+    +code : string
+    +dailyRate : string
+  }
+
+  class RentalSpec <<struct>> {
+    +clientIndex : int
+    +restroomIndexes : vector<int>
+    +desdeOffset : int
+    +hastaOffset : int
+    +address : string
+  }
+}
+
+MessageFactory ..> Message : forContact
+SeedStore ..> DemoFixture : load / save
+DemoFixture *-- ClientSpec
+DemoFixture *-- RestroomSpec
+DemoFixture *-- RentalSpec
+
+note bottom of ClientRepository
+  Los repositorios operan sobre las entidades del dominio
+  (Client, PortableRestroom, Rental, Invoice).
+  Ver clases-dominio.puml.
+end note
+
+@enduml

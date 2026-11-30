@@ -1,0 +1,89 @@
+@startuml
+' Clases: 15 (objetivo 7-15)
+' Vista general de la arquitectura hexagonal. Se eliden miembros, value objects,
+' enums, Seeder, DateSource, SeedStore y adaptadores concretos: viven en los
+' diagramas por capa.
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+
+package "Entrada" {
+  class App <<adaptador de entrada>>
+}
+
+package "Composición" {
+  class System <<composition root>>
+}
+
+package "Aplicación" {
+  class ClientService <<servicio>>
+  class RestroomService <<servicio>>
+  class RentalService <<servicio>>
+  class InvoiceService <<servicio>>
+  class Scheduler <<servicio>>
+}
+
+package "Dominio" {
+  class Client <<entidad>>
+  class PortableRestroom <<entidad>>
+  class Rental <<entidad>>
+  class Invoice <<entidad>>
+}
+
+package "Puertos" {
+  interface Message <<puerto>>
+  interface Clock <<puerto>>
+  interface Logger <<puerto>>
+  interface ClientRepository <<puerto>>
+}
+
+App *-- System
+System *-- ClientService
+System *-- RestroomService
+System *-- RentalService
+System *-- InvoiceService
+System *-- Scheduler
+
+ClientService --> Client
+RestroomService --> PortableRestroom
+RentalService --> Rental
+InvoiceService --> Invoice
+
+RentalService --> ClientRepository
+RentalService --> Clock
+RentalService --> Logger
+
+Rental --> Client : client
+Rental o-- "*" PortableRestroom : restrooms
+Rental --> Message : notify
+ClientRepository --> Client : gestiona
+
+note right of Message
+  RentalService obtiene el Message a través de
+  MessageFactory (elidido) y lo inyecta en Rental,
+  que lo usa para notificar.
+end note
+
+note top of App
+  Vista general: se simplifican las relaciones.
+  El detalle de composición, realización y
+  dependencias está en los diagramas por capa.
+end note
+
+note bottom of ClientRepository
+  Representa los 4 puertos de repositorio.
+  Análogos: RestroomRepository, RentalRepository,
+  InvoiceRepository.
+end note
+
+note bottom of System
+  Se eliden value objects, enums, Seeder, DateSource,
+  SeedStore y adaptadores concretos: se detallan en los
+  diagramas por capa.
+end note
+
+@enduml
